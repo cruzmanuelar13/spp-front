@@ -13,8 +13,8 @@ export default function LoginPage() {
   const setUser = useAuthStore((state) => state.setUser);
 
   const [api, contextHolder] = notification.useNotification();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState("admin@gmail.com");
+  const [password, setPassword] = useState("Admin123!");
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -63,6 +63,7 @@ export default function LoginPage() {
             <span>Correo</span>
             <div className="field-input">
               <input 
+                value={email}
                 type="email" name="email" placeholder="user@gmail.com" autoComplete="email"
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -73,6 +74,7 @@ export default function LoginPage() {
             <span>Contraseña</span>
             <div className="field-input">
               <input 
+                value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 type="password" name="password" placeholder="Ingresa tu contraseña" autoComplete="current-password"
               />

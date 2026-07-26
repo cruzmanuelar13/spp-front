@@ -1,80 +1,135 @@
-import { useMemo, useState } from "react";
-import { Button, Card, Col, DatePicker, Empty, Input, Row, Space, Table, Tag, TimePicker, Typography, Upload } from "antd";
+import { useEffect, useState } from "react";
+import { Button, Card, Empty, Space, Table, Tag, Typography, Upload, message } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import type { UploadFile, UploadProps } from "antd";
 import { FileUp, FileSpreadsheet, Upload as UploadIcon } from "lucide-react";
+import { salesService, } from "../../services/sales.service";
+import type { SaleImportRecord } from "../../types/sales";
 
-type SalesFileRow = {
-  key: string;
-  fileName: string;
-  fileType: string;
-  size: string;
-  uploadedAt: string;
-  status: string;
-};
-
-const initialFiles: SalesFileRow[] = [
-  {
-    key: "sample-1",
-    fileName: "ventas_marzo_2026.xlsx",
-    fileType: "Excel",
-    size: "248 KB",
-    uploadedAt: "13/06/2026 09:30",
-    status: "Procesado",
-  },
-];
-
-function formatFileSize(bytes?: number) {
-  if (!bytes && bytes !== 0) return "-";
+function formatFileSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
   const kilobytes = bytes / 1024;
   if (kilobytes < 1024) return `${kilobytes.toFixed(1)} KB`;
   return `${(kilobytes / 1024).toFixed(1)} MB`;
 }
 
-const columns: ColumnsType<SalesFileRow> = [
-  { title: "Archivo", dataIndex: "fileName", key: "fileName" },
-  { title: "Tipo", dataIndex: "fileType", key: "fileType" },
-  { title: "Tamaño", dataIndex: "size", key: "size" },
-  { title: "Fecha de carga", dataIndex: "uploadedAt", key: "uploadedAt" },
+const statusColors: Record<string, string> = {
+  procesado: "green",
+  con_errores: "orange",
+  error: "red",
+};
+
+const statusLabels: Record<string, string> = {
+  procesado: "Procesado",
+  con_errores: "Con errores",
+  error: "Error",
+};
+
+const columns: ColumnsType<SaleImportRecord> = [
+  { title: "Archivo", dataIndex: "file_name", key: "file_name" },
+  { title: "Tipo", dataIndex: "file_type", key: "file_type" },
+  {
+    title: "Tamaño",
+    dataIndex: "file_size",
+    key: "file_size",
+    render: (value: number) => formatFileSize(value),
+  },
+  {
+    title: "Total",
+    dataIndex: "total_amount",
+    key: "total_amount",
+    render: (value: number) => `S/ ${Number(value).toFixed(2)}`,
+  },
+  {
+    title: "Subido por",
+    key: "uploaded_by",
+    render: (_, record) => record.user?.name ?? "—",
+  },
+  {
+    title: "Fecha de carga",
+    dataIndex: "created_at",
+    key: "created_at",
+    render: (value: string) => new Date(value).toLocaleString("es-PE"),
+  },
   {
     title: "Estado",
     dataIndex: "status",
     key: "status",
-    render: (value: string) => <Tag color="orange">{value}</Tag>,
+    render: (value: string, record) => (
+      <Tag color={statusColors[value]}>
+        {statusLabels[value]}
+        {record.errors_count > 0 ? ` (${record.errors_count} errores)` : ""}
+      </Tag>
+    ),
   },
 ];
 
 export default function SalesPage() {
-  const [uploadedFiles, setUploadedFiles] = useState<SalesFileRow[]>(initialFiles);
+  const [history, setHistory] = useState<SaleImportRecord[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [pendingFile, setPendingFile] = useState<UploadFile | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [total, setTotal] = useState(0);
 
-  const uploadProps: UploadProps = useMemo(
-    () => ({
-      multiple: true,
-      accept: ".xls,.xlsx",
-      showUploadList: false,
-      beforeUpload: () => false,
-      onChange: (info: { fileList: UploadFile[] }) => {
-        const nextRows = info.fileList.map((file) => ({
-          key: file.uid,
-          fileName: file.name,
-          fileType: file.name.toLowerCase().endsWith(".xlsx") || file.name.toLowerCase().endsWith(".xls") ? "Excel" : "Archivo",
-          size: formatFileSize(file.size),
-          uploadedAt: new Date().toLocaleString("es-PE", {
-            day: "2-digit",
-            month: "2-digit",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-          }),
-          status: "Pendiente",
-        }));
+  const fetchHistory = async (currentPage: number, currentLimit: number) => {
+    setLoadingHistory(true);
+    try {
+      const response = await salesService.getImportHistory(currentPage, currentLimit);
+      setHistory(response.data.data);
+      setTotal(response.data.meta.total);
+    } catch (error) {
+      message.error("Error al cargar el historial de archivos");
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
 
-        setUploadedFiles([...initialFiles, ...nextRows]);
-      },
-    }),
-    []
-  );
+  useEffect(() => {
+    fetchHistory(page, limit);
+  }, [page, limit]);
+
+  const uploadProps: UploadProps = {
+    multiple: false,
+    accept: ".xls,.xlsx",
+    showUploadList: true,
+    maxCount: 1,
+    beforeUpload: (file) => {
+      setPendingFile(file as unknown as UploadFile);
+      return false;
+    },
+    onRemove: () => setPendingFile(null),
+  };
+
+  const handleUpload = async () => {
+    if (!pendingFile) {
+      message.warning("Selecciona un archivo primero");
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const response = await salesService.importExcel(pendingFile as unknown as File);
+      const { salesCreated, errors, totalRows } = response.data;
+
+      if (errors.length > 0) {
+        message.warning(`Se procesaron ${salesCreated} de ${totalRows} filas. Hubo ${errors.length} errores.`);
+        console.warn("Errores de importación:", errors);
+      } else {
+        message.success(`Se registraron ${salesCreated} ventas correctamente`);
+      }
+
+      setPendingFile(null);
+      setPage(1);
+      fetchHistory(1, limit); // refresca el historial real desde el backend
+    } catch (error: any) {
+      const errorMessage = error?.response?.data?.message ?? "Error al procesar el archivo";
+      message.error(Array.isArray(errorMessage) ? errorMessage.join(", ") : errorMessage);
+    } finally {
+      setUploading(false);
+    }
+  };
 
   return (
     <div className="dashboard-page-stack">
@@ -93,16 +148,25 @@ export default function SalesPage() {
             <FileSpreadsheet size={44} strokeWidth={1.6} />
           </p>
           <p className="ant-upload-text">Arrastra aquí tu archivo o haz clic para seleccionarlo</p>
-          <p className="ant-upload-hint">
-            Solo archivos .xls o .xlsx. Esta vista es solamente visual y no envía nada al backend.
-          </p>
+          <p className="ant-upload-hint">Solo archivos .xls o .xlsx.</p>
         </Upload.Dragger>
 
         <Space className="sales-upload-actions" wrap>
-          <Button icon={<UploadIcon size={16} />} className="dashboard-action-button">
+          <Button
+            icon={<UploadIcon size={16} />}
+            className={`dashboard-action-button ${pendingFile ? "!text-white" : "!text-black"}`}
+            onClick={handleUpload}
+            loading={uploading}
+            disabled={!pendingFile}
+          >
             Cargar archivo
           </Button>
-          <Button icon={<FileUp size={16} />} className="dashboard-secondary-button">
+          <Button
+            icon={<FileUp size={16} />}
+            className="dashboard-secondary-button"
+            onClick={() => setPendingFile(null)}
+            disabled={!pendingFile}
+          >
             Limpiar selección
           </Button>
         </Space>
@@ -111,8 +175,20 @@ export default function SalesPage() {
       <Card className="sales-table-card" title="Archivos cargados">
         <Table
           columns={columns}
-          dataSource={uploadedFiles}
-          pagination={false}
+          dataSource={history}
+          rowKey="id"
+          loading={loadingHistory}
+          pagination={{
+            current: page,
+            pageSize: limit,
+            total,
+            showSizeChanger: true,
+            pageSizeOptions: ["10", "20", "50"],
+            onChange: (newPage, newPageSize) => {
+              setPage(newPage);
+              setLimit(newPageSize);
+            },
+          }}
           locale={{ emptyText: <Empty description="No hay archivos cargados todavía" /> }}
         />
       </Card>

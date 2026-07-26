@@ -4,3 +4,12 @@ body {
   margin: 0;
   padding: 0;
 }
+
+.ant-table-cell {
+  text-align: center !important;
+}
+
+.ant-table-thead .ant-table-cell {
+  background-color: #9b5641 !important;
+  color: white !important;
+}
