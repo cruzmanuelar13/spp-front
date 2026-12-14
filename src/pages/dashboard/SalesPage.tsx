@@ -64,21 +64,6 @@ const columns: ColumnsType<SaleImportRecord> = [
   },
 ];
 
-/** Registro de ejemplo para la presentación: siempre aparece primero en la tabla. */
-const DEMO_IMPORT: SaleImportRecord = {
-  id: -1,
-  file_name: "november_sales_2026.xlsx",
-  file_type: "xlsx",
-  file_size: 48230,
-  total_rows: 124,
-  sales_created: 124,
-  total_amount: 18450.5,
-  errors_count: 0,
-  status: "procesado",
-  created_at: "2026-11-17T15:32:00",
-  user: { id: 1, name: "Administrador" },
-};
-
 export default function SalesPage() {
   const [history, setHistory] = useState<SaleImportRecord[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -88,11 +73,18 @@ export default function SalesPage() {
   const [limit, setLimit] = useState(10);
   const [total, setTotal] = useState(0);
 
-  // Tabla estática para la presentación: no consulta el backend, siempre muestra DEMO_IMPORT.
-  const fetchHistory = async (_currentPage: number, _currentLimit: number) => {
-    setLoadingHistory(false);
-    setHistory([DEMO_IMPORT]);
-    setTotal(1);
+  // Historial real de cargas (tabla sale_imports del backend)
+  const fetchHistory = async (currentPage: number, currentLimit: number) => {
+    setLoadingHistory(true);
+    try {
+      const response = await salesService.getImportHistory(currentPage, currentLimit);
+      setHistory(response.data.data);
+      setTotal(response.data.meta.total);
+    } catch {
+      message.error("Error al cargar el historial de archivos");
+    } finally {
+      setLoadingHistory(false);
+    }
   };
 
   useEffect(() => {
