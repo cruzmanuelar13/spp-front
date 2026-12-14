@@ -9,6 +9,7 @@ import {
   Plus,
   UserKey,
 } from "lucide-react";
+import CreateRole from "../../components/roles/CreateRole";
 
 export default function RolesPage() {
   const [roles, setRoles] = useState<Role[]>([]);
@@ -16,6 +17,7 @@ export default function RolesPage() {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [total, setTotal] = useState(0);
+  const [ openCreateRole, setOpenCreateRole ] = useState(false)
 
   const fetchRoles = async (currentPage: number, currentLimit: number) => {
     setLoading(true);
@@ -83,15 +85,15 @@ export default function RolesPage() {
             Roles
           </Typography.Title>
         </div>
-        <Link
-          to="/usuarios/nuevo"
-          className="dashboard-create-link group flex gap-1 items-center overflow-hidden shadow-2xl hover:!text-white hover:!bg-[#833620]"
+        <button
+          className="dashboard-create-link group flex gap-1 items-center overflow-hidden shadow-2xl hover:!text-white hover:!bg-[#833620] cursor-pointer"
+          onClick={() => setOpenCreateRole(true)}
         >
           <Plus size={16} className="shrink-0" />
           <div>
-            Agregar Rol
+            Agregar rol
           </div>
-        </Link>
+        </button>
       </Space>
 
       <Table
@@ -110,6 +112,11 @@ export default function RolesPage() {
             setLimit(newPageSize);
           },
         }}
+      />
+
+      <CreateRole
+        openCreateRole={openCreateRole}
+        setOpenCreateRole={setOpenCreateRole}
       />
     </div>
   );

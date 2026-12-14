@@ -6,6 +6,7 @@ import type { User } from "../../types/users";
 import { Link } from "react-router-dom";
 import { formatDate } from "../../utils/date";
 import { FileUp, Plus } from "lucide-react";
+import CreateUser from "../../components/users/CreateUser";
 
 export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
@@ -13,6 +14,7 @@ export default function UsersPage() {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [total, setTotal] = useState(0);
+  const [ openCreateUser, setOpenCreateUser ] = useState(false)
 
   const fetchUsers = async (currentPage: number, currentLimit: number) => {
     setLoading(true);
@@ -44,7 +46,7 @@ export default function UsersPage() {
       key: "name",
     },
     {
-      title: "Email",
+      title: "Correo",
       dataIndex: "email",
       key: "email",
     },
@@ -75,15 +77,15 @@ export default function UsersPage() {
             Usuarios
           </Typography.Title>
         </div>
-        <Link
-          to="/usuarios/nuevo"
-          className="dashboard-create-link group flex gap-1 items-center overflow-hidden shadow-2xl hover:!text-white hover:!bg-[#833620]"
+        <button
+          className="dashboard-create-link group flex gap-1 items-center overflow-hidden shadow-2xl hover:!text-white hover:!bg-[#833620] cursor-pointer"
+          onClick={() => setOpenCreateUser(true)}
         >
           <Plus size={16} className="shrink-0" />
           <div>
             Agregar usuario
           </div>
-        </Link>
+        </button>
       </Space>
 
       <Table
@@ -102,6 +104,10 @@ export default function UsersPage() {
             setLimit(newPageSize);
           },
         }}
+      />
+      <CreateUser
+        openCreateUser={openCreateUser}
+        setOpenCreateUser={setOpenCreateUser}
       />
     </div>
   );

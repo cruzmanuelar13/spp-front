@@ -1,11 +1,26 @@
 import { api } from "../lib/axios";
-import type { CreateSalePayload, ImportSalesResult, PaginatedImports, PaginatedSales, Sale, SaleDetail, SaleStatus } from "../types/sales";
+import type {
+  CreateSalePayload,
+  ImportSalesResult,
+  MotivoSugerido,
+  PaginatedImports,
+  PaginatedSales,
+  Resultado,
+  Riesgo,
+  Sale,
+  SaleDetail,
+  SaleStatus,
+} from "../types/sales";
 
 
 export const salesService = {
-  all(page: number = 1, limit: number = 10) {
+  all(
+    page: number = 1,
+    limit: number = 10,
+    filters: { riesgo?: Riesgo; resultado?: Resultado | "abierto" } = {},
+  ) {
     return api.get<PaginatedSales>("/sales", {
-      params: { page, limit },
+      params: { page, limit, ...filters },
     });
   },
 
@@ -15,6 +30,22 @@ export const salesService = {
 
   updateStatus(id: number, status: SaleStatus) {
     return api.patch<{ id: number; status: SaleStatus }>(`/sales/${id}/status`, { status });
+  },
+
+  evaluar(id: number) {
+    return api.post<{ prob_conversion: number; riesgo: Riesgo } | null>(`/sales/${id}/evaluar`);
+  },
+
+  motivoSugerido(id: number) {
+    return api.get<MotivoSugerido>(`/sales/${id}/motivo-sugerido`);
+  },
+
+  cerrar(id: number, resultado: Resultado, motivo_perdido?: string) {
+    return api.patch(`/sales/${id}/cerrar`, { resultado, motivo_perdido });
+  },
+
+  encuesta(id: number, score: number, comment?: string) {
+    return api.post(`/sales/${id}/encuesta`, { score, comment });
   },
 
   create(payload: CreateSalePayload) {

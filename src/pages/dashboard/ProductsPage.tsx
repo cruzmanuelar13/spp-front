@@ -4,6 +4,7 @@ import type { ColumnsType } from "antd/es/table";
 import { Link } from "react-router-dom";
 import type { Product } from "../../types/products";
 import { productsService } from "../../services/products.service";
+import CreateProduct from "../../components/products/CreateProduct";
 
 const columns: ColumnsType<Product> = [
   { title: "ID", dataIndex: "id", key: "id", width: 80 },
@@ -41,6 +42,7 @@ export default function ProductsPage() {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [total, setTotal] = useState(0);
+  const [ openCreateProduct, setOpenCreateProduct ] = useState(false)
 
   const fetchProducts = async (currentPage: number, currentLimit: number) => {
     setLoading(true);
@@ -67,30 +69,36 @@ export default function ProductsPage() {
             Productos
           </Typography.Title>
         </div>
-        <Link to="/productos/nuevo" className="dashboard-create-link hover:!text-white">
+        <button
+          onClick={() => setOpenCreateProduct(true)} 
+          className="dashboard-create-link hover:!text-white cursor-pointer"
+        >
           Registrar producto
-        </Link>
+        </button>
       </Space>
 
-      <Card className="order-table-card">
-        <Table
-          columns={columns}
-          dataSource={products}
-          rowKey="id"
-          loading={loading}
-          pagination={{
-            current: page,
-            pageSize: limit,
-            total: total,
-            showSizeChanger: true,
-            pageSizeOptions: ["10", "20", "50"],
-            onChange: (newPage, newPageSize) => {
-              setPage(newPage);
-              setLimit(newPageSize);
-            },
-          }}
-        />
-      </Card>
+      <Table
+        columns={columns}
+        dataSource={products}
+        rowKey="id"
+        loading={loading}
+        pagination={{
+          current: page,
+          pageSize: limit,
+          total: total,
+          showSizeChanger: true,
+          pageSizeOptions: ["10", "20", "50"],
+          onChange: (newPage, newPageSize) => {
+            setPage(newPage);
+            setLimit(newPageSize);
+          },
+        }}
+      />
+
+      <CreateProduct
+        openCreateProduct={openCreateProduct}
+        setOpenCreateProduct={setOpenCreateProduct}
+      />
     </div>
   );
 }

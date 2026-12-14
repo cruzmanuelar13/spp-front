@@ -10,10 +10,23 @@ export interface PredictionByProduct {
   total_predicted: number;
 }
 
+export interface DemandModelInfo {
+  name: string;
+  version: string;
+  algorithm: string;
+  description: string | null;
+  mae: number | null;
+  rmse: number | null;
+  mape: number | null;
+  trainingSamples: number | null;
+  testingSamples: number | null;
+}
+
 export interface LatestPredictions {
   hasPredictions: boolean;
   modelId?: number;
   generatedAt?: string;
+  model?: DemandModelInfo;
   totalPredictedOverall: number;
   byDay: PredictionByDay[];
   byProduct: PredictionByProduct[];

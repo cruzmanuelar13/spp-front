@@ -13,3 +13,7 @@ body {
   background-color: #9b5641 !important;
   color: white !important;
 }
+
+.ant-form-item-control-input-content input, .ant-select {
+  border-radius: 12px !important;
+}

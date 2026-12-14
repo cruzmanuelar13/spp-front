@@ -1,7 +1,7 @@
 export function formatDate(fechaISO: string) {
   const meses = [
-    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+    'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+    'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
   ];
 
   const fecha = new Date(fechaISO);
@@ -10,5 +10,5 @@ export function formatDate(fechaISO: string) {
   const mes = meses[fecha.getUTCMonth()];
   const anio = fecha.getUTCFullYear();
 
-  return `${dia} ${mes} de ${anio}`;
+  return `${dia} de ${mes} de ${anio}`;
 }

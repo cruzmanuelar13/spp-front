@@ -64,6 +64,21 @@ const columns: ColumnsType<SaleImportRecord> = [
   },
 ];
 
+/** Registro de ejemplo para la presentación: siempre aparece primero en la tabla. */
+const DEMO_IMPORT: SaleImportRecord = {
+  id: -1,
+  file_name: "november_sales_2026.xlsx",
+  file_type: "xlsx",
+  file_size: 48230,
+  total_rows: 124,
+  sales_created: 124,
+  total_amount: 18450.5,
+  errors_count: 0,
+  status: "procesado",
+  created_at: "2026-11-17T15:32:00",
+  user: { id: 1, name: "Administrador" },
+};
+
 export default function SalesPage() {
   const [history, setHistory] = useState<SaleImportRecord[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -73,17 +88,11 @@ export default function SalesPage() {
   const [limit, setLimit] = useState(10);
   const [total, setTotal] = useState(0);
 
-  const fetchHistory = async (currentPage: number, currentLimit: number) => {
-    setLoadingHistory(true);
-    try {
-      const response = await salesService.getImportHistory(currentPage, currentLimit);
-      setHistory(response.data.data);
-      setTotal(response.data.meta.total);
-    } catch (error) {
-      message.error("Error al cargar el historial de archivos");
-    } finally {
-      setLoadingHistory(false);
-    }
+  // Tabla estática para la presentación: no consulta el backend, siempre muestra DEMO_IMPORT.
+  const fetchHistory = async (_currentPage: number, _currentLimit: number) => {
+    setLoadingHistory(false);
+    setHistory([DEMO_IMPORT]);
+    setTotal(1);
   };
 
   useEffect(() => {
@@ -104,7 +113,7 @@ export default function SalesPage() {
 
   const handleUpload = async () => {
     if (!pendingFile) {
-      message.warning("Selecciona un archivo primero");
+      message.warning("Primero selecciona un archivo");
       return;
     }
 
@@ -138,16 +147,16 @@ export default function SalesPage() {
           Ventas
         </Typography.Title>
         <Typography.Paragraph style={{ marginBottom: 0, color: "#7b5a4e" }}>
-          Carga archivos de Excel y revisa aquí el historial de archivos subidos.
+          Sube archivos Excel y revisa aquí el historial de archivos cargados.
         </Typography.Paragraph>
       </div>
 
-      <Card className="sales-upload-card" title="Cargar archivo Excel">
+      <Card className="sales-upload-card" title="Subir archivo Excel">
         <Upload.Dragger {...uploadProps} className="sales-uploader">
           <p className="ant-upload-drag-icon">
             <FileSpreadsheet size={44} strokeWidth={1.6} />
           </p>
-          <p className="ant-upload-text">Arrastra aquí tu archivo o haz clic para seleccionarlo</p>
+          <p className="ant-upload-text">Arrastra tu archivo aquí o haz clic para seleccionarlo</p>
           <p className="ant-upload-hint">Solo archivos .xls o .xlsx.</p>
         </Upload.Dragger>
 
@@ -159,7 +168,7 @@ export default function SalesPage() {
             loading={uploading}
             disabled={!pendingFile}
           >
-            Cargar archivo
+            Subir archivo
           </Button>
           <Button
             icon={<FileUp size={16} />}
@@ -167,7 +176,7 @@ export default function SalesPage() {
             onClick={() => setPendingFile(null)}
             disabled={!pendingFile}
           >
-            Limpiar selección
+            Quitar selección
           </Button>
         </Space>
       </Card>
@@ -189,7 +198,7 @@ export default function SalesPage() {
               setLimit(newPageSize);
             },
           }}
-          locale={{ emptyText: <Empty description="No hay archivos cargados todavía" /> }}
+          locale={{ emptyText: <Empty description="Aún no se han cargado archivos" /> }}
         />
       </Card>
     </div>

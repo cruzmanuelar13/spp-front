@@ -11,6 +11,8 @@ import {
   PlusCircle,
   List,
   FileSpreadsheet,
+  Grid3x2,
+  Bot
 } from "lucide-react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import "./DashboardLayout.css";
@@ -30,6 +32,7 @@ function buildItem(
 }
 
 const menuItems: MenuItem[] = [
+  buildItem(<Link to="/agente">Agente Inteligente</Link>, "agente", <Bot size={18} />),
   buildItem(<Link to="/usuarios">Usuarios</Link>, "usuarios", <Users size={18} />),
   buildItem(<Link to="/roles">Roles</Link>, "roles", <ShieldCheck size={18} />),
   buildItem(
@@ -42,6 +45,7 @@ const menuItems: MenuItem[] = [
     ]
   ),
   buildItem(<Link to="/ventas">Ventas</Link>, "ventas", <FileSpreadsheet size={18} />),
+  buildItem(<Link to="/categorias">Categorías</Link>, "categorias", <Grid3x2 size={18} />),
   buildItem(<Link to="/productos">Productos</Link>, "productos", <Box size={18} />),
   buildItem(<Link to="/reportes">Reportes</Link>, "reportes", <BarChart3 size={18} />),
 ];
@@ -65,7 +69,7 @@ export default function DashboardLayout() {
       ? "pedidos-new"
       : pathParts[1] === "pedidos"
         ? "pedidos-list"
-        : pathParts[1] ?? "usuarios";
+        : pathParts[1] ?? "agente";
 
   const openKeys = pathParts[1] === "pedidos" ? ["pedidos"] : [];
 
@@ -77,7 +81,7 @@ export default function DashboardLayout() {
             <TrendingUpDown size={18} />
           </div>
           <div>
-            <strong>SSP</strong>
+            <strong>SPP</strong>
           </div>
         </div>
 
@@ -95,7 +99,7 @@ export default function DashboardLayout() {
         <Header className="dashboard-header">
           <div className="dashboard-header__left">
             <Store size={18} />
-            <span>Sistema de gestión integral</span>
+            <span>Pastelería ABC</span>
           </div>
           <div className="dashboard-header__right">
             <button onClick={handleLogout} className="dashboard-logout-button cursor-pointer">

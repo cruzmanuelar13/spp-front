@@ -1,3 +1,4 @@
+import { tr, RISK_LABEL, CHANNEL_LABEL, SEASON_LABEL } from "../../utils/i18n";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -14,7 +15,10 @@ import {
   Button,
   message,
   Divider,
-  AutoComplete
+  AutoComplete,
+  Modal,
+  Progress,
+  Tag,
 } from "antd";
 import dayjs from "dayjs";
 import { useAuthStore } from "../../store/auth.store";
@@ -22,14 +26,17 @@ import type { Product } from "../../types/products";
 import { productsService } from "../../services/products.service";
 import type { Client } from "../../types/clients";
 import { clientsService } from "../../services/clients.service";
-import type { CreateSalePayload } from "../../types/sales";
+import { CANALES, TEMPORADAS } from "../../types/sales";
+import type { Canal, CreateSalePayload, Riesgo, Temporada } from "../../types/sales";
 import { salesService } from "../../services/sales.service";
 
 const paymentMethods = [
   { label: "Efectivo", value: "efectivo" },
   { label: "Tarjeta", value: "tarjeta" },
-  { label: "Transferencia", value: "transferencia" },
+  { label: "Transferencia bancaria", value: "transferencia" },
 ];
+
+const riesgoColor: Record<Riesgo, string> = { Alto: "red", Medio: "gold", Bajo: "green" };
 
 const orderStatus = [
   { label: "Pendiente", value: "pendiente" },
@@ -48,6 +55,8 @@ interface OrderFormValues {
   deliveryDate: dayjs.Dayjs;
   deliveryTime: dayjs.Dayjs;
   status: string;
+  canal: Canal;
+  temporada?: Temporada;
   items: { product_id: number; quantity: number }[];
 }
 
@@ -92,7 +101,7 @@ export default function OrderCreatePage() {
         setClients(clientsRes.data.data);
         setProducts(productsRes.data.data);
       } catch (error) {
-        message.error("Error al cargar clientes o productos");
+        message.error("Error al cargar los clientes o productos");
       } finally {
         setLoadingClients(false);
         setLoadingProducts(false);
@@ -136,6 +145,8 @@ export default function OrderCreatePage() {
       address_delivery: values.deliveryAddress,
       payment_method: values.paymentMethod,
       status: values.status as CreateSalePayload["status"],
+      canal: values.canal,
+      ...(values.temporada ? { temporada: values.temporada } : {}),
       items: values.items.map((item) => ({
         product_id: item.product_id,
         quantity: item.quantity,
@@ -144,9 +155,39 @@ export default function OrderCreatePage() {
 
     setSubmitting(true);
     try {
-      await salesService.create(payload);
-      message.success("Pedido registrado correctamente");
-      navigate("/pedidos");
+      const { data: sale } = await salesService.create(payload);
+      const prob = sale.prob_conversion;
+      Modal.success({
+        title: "Pedido registrado correctamente",
+        okText: "Ver pedidos",
+        onOk: () => navigate("/pedidos"),
+        content:
+          prob !== null && prob !== undefined && sale.riesgo ? (
+            <div style={{ marginTop: 12 }}>
+              <Typography.Text strong>Análisis del Agente Inteligente</Typography.Text>
+              <div style={{ margin: "8px 0" }}>
+                <Progress
+                  percent={Math.round(prob * 100)}
+                  strokeColor={sale.riesgo === "Alto" ? "#cf1322" : sale.riesgo === "Medio" ? "#d48806" : "#389e0d"}
+                />
+              </div>
+              <Typography.Text>
+                Probabilidad de que el pedido se convierta en venta.{" "}
+                <Tag color={riesgoColor[sale.riesgo]}>{tr(RISK_LABEL, sale.riesgo)} risk</Tag>
+              </Typography.Text>
+              {sale.riesgo !== "Bajo" && (
+                <Typography.Paragraph style={{ marginTop: 8, marginBottom: 0, color: "#7b5a4e" }}>
+                  Conviene hacer seguimiento a este pedido para no perder la venta.
+                </Typography.Paragraph>
+              )}
+            </div>
+          ) : (
+            <Typography.Paragraph style={{ marginTop: 12, marginBottom: 0, color: "#7b5a4e" }}>
+              El Agente Inteligente no respondió, así que el pedido quedó sin evaluar. Puedes evaluarlo
+              después desde el detalle del pedido.
+            </Typography.Paragraph>
+          ),
+      });
     } catch (error: any) {
       const errorMessage =
         error?.response?.data?.message ?? "Error al registrar el pedido";
@@ -165,7 +206,7 @@ export default function OrderCreatePage() {
           Registrar pedido
         </Typography.Title>
         <Typography.Paragraph style={{ marginBottom: 0, color: "#7b5a4e" }}>
-          Completa los datos del cliente, entrega y productos del pedido.
+          Completa los datos del cliente, la entrega y los productos del pedido.
         </Typography.Paragraph>
       </div>
 
@@ -174,7 +215,7 @@ export default function OrderCreatePage() {
         form={form}
         className="order-form-shell"
         onFinish={onFinish}
-        initialValues={{ status: "pendiente", items: [{}] }}
+        initialValues={{ status: "pendiente", canal: "WhatsApp", items: [{}] }}
       >
         <Card className="order-card" title="Cliente">
           <Row gutter={16}>
@@ -215,6 +256,24 @@ export default function OrderCreatePage() {
                 rules={[{ required: true, message: "Selecciona un método de pago" }]}
               >
                 <Select options={paymentMethods} placeholder="Selecciona un método" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12}>
+              <Form.Item
+                label="Canal del pedido"
+                name="canal"
+                rules={[{ required: true, message: "Selecciona el canal por el que llegó el pedido" }]}
+              >
+                <Select options={CANALES.map((c) => ({ label: tr(CHANNEL_LABEL, c), value: c }))} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12}>
+              <Form.Item label="Temporada" name="temporada" extra="Si se deja vacío, se calcula a partir de la fecha de entrega.">
+                <Select
+                  allowClear
+                  placeholder="Automática"
+                  options={TEMPORADAS.map((t) => ({ label: tr(SEASON_LABEL, t), value: t }))}
+                />
               </Form.Item>
             </Col>
           </Row>

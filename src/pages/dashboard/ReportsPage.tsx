@@ -15,7 +15,7 @@ import {
   message,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { TrendingUp, Package, CalendarRange, Award, RefreshCw } from "lucide-react";
+import { TrendingUp, Package, CalendarRange, Award, RefreshCw, Cpu } from "lucide-react";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -60,16 +60,24 @@ const columns: ColumnsType<PredictionByProduct> = [
     key: "total_predicted",
     align: "right",
     render: (value: number) => (
-      <span style={{ fontWeight: 600, color: "#5b3327" }}>{value} und.</span>
+      <span style={{ fontWeight: 600, color: "#5b3327" }}>{value} unidades</span>
     ),
   },
 ];
+
+const apiError = (error: any, fallback: string) => {
+  const m = error?.response?.data?.message ?? fallback;
+  return Array.isArray(m) ? m.join(", ") : m;
+};
+
+const fmt = (n: number | null | undefined, d = 2) => (n === null || n === undefined ? "—" : n.toFixed(d));
 
 export default function ReportsPage() {
   const [daysAhead, setDaysAhead] = useState(7);
   const [data, setData] = useState<LatestPredictions | null>(null);
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [training, setTraining] = useState(false);
 
   const fetchLatest = async (days: number) => {
     setLoading(true);
@@ -77,7 +85,8 @@ export default function ReportsPage() {
       const response = await predictionsService.getLatest(days);
       setData(response.data);
     } catch (error) {
-      message.error("Error al cargar las proyecciones");
+      setData(null);
+      message.error(apiError(error, "No se pudo cargar la proyección"));
     } finally {
       setLoading(false);
     }
@@ -93,14 +102,23 @@ export default function ReportsPage() {
       await predictionsService.generate(daysAhead);
       message.success("Proyección generada correctamente");
       fetchLatest(daysAhead);
-    } catch (error: any) {
-      const errorMessage =
-        error?.response?.data?.message ?? "Error al generar la proyección";
-      message.error(
-        Array.isArray(errorMessage) ? errorMessage.join(", ") : errorMessage
-      );
+    } catch (error) {
+      message.error(apiError(error, "No se pudo generar la proyección"));
     } finally {
       setGenerating(false);
+    }
+  };
+
+  const handleTrain = async () => {
+    setTraining(true);
+    try {
+      await predictionsService.train();
+      message.success("Modelo reentrenado y proyección actualizada");
+      fetchLatest(daysAhead);
+    } catch (error) {
+      message.error(apiError(error, "No se pudo reentrenar el modelo"));
+    } finally {
+      setTraining(false);
     }
   };
 
@@ -121,13 +139,13 @@ export default function ReportsPage() {
           Proyección de ventas
         </Typography.Title>
         <Typography.Paragraph style={{ marginBottom: 0, color: "#7b5a4e" }}>
-          Estimado de demanda para ayudarte a planificar producción e insumos.
+          Estimación de la demanda para planificar la producción y los insumos.
         </Typography.Paragraph>
       </div>
 
       <Space align="center" style={{ justifyContent: "space-between", width: "100%", flexWrap: "wrap" }}>
         <Typography.Text style={{ color: "#7b5a4e" }}>
-          Mostrando proyección para:
+          Mostrando la proyección para:
         </Typography.Text>
         <Space wrap>
           <Select
@@ -140,8 +158,12 @@ export default function ReportsPage() {
             icon={<RefreshCw size={16} />}
             onClick={handleGenerate}
             loading={generating}
+            disabled={training}
           >
             {hasPredictions ? "Actualizar proyección" : "Generar proyección"}
+          </Button>
+          <Button icon={<Cpu size={16} />} onClick={handleTrain} loading={training} disabled={generating}>
+            Reentrenar modelo
           </Button>
         </Space>
       </Space>
@@ -154,7 +176,7 @@ export default function ReportsPage() {
 
       {!loading && !hasPredictions && (
         <Card className="order-card">
-          <Empty description="Todavía no hay proyecciones generadas para este rango">
+          <Empty description="Aún no se han generado proyecciones para este rango">
             <Button type="primary" onClick={handleGenerate} loading={generating}>
               Generar proyección ahora
             </Button>
@@ -170,7 +192,7 @@ export default function ReportsPage() {
                 <Statistic
                   title="Total proyectado"
                   value={totalPredictedOverall}
-                  suffix="und."
+                  suffix="unidades"
                   valueStyle={{ color: "#5b3327" }}
                   prefix={<TrendingUp size={18} style={{ marginRight: 4 }} />}
                 />
@@ -179,7 +201,7 @@ export default function ReportsPage() {
             <Col xs={24} sm={12} lg={6}>
               <Card className="order-card">
                 <Statistic
-                  title="Producto con más demanda"
+                  title="Producto con mayor demanda"
                   value={topProduct.name}
                   valueStyle={{ color: "#5b3327", fontSize: 18 }}
                   prefix={<Award size={18} style={{ marginRight: 4 }} />}
@@ -189,7 +211,7 @@ export default function ReportsPage() {
             <Col xs={24} sm={12} lg={6}>
               <Card className="order-card">
                 <Statistic
-                  title="Día de mayor demanda"
+                  title="Día con mayor demanda"
                   value={bestDay.prediction_date}
                   valueStyle={{ color: "#5b3327", fontSize: 18 }}
                   prefix={<CalendarRange size={18} style={{ marginRight: 4 }} />}
@@ -222,7 +244,7 @@ export default function ReportsPage() {
                 <XAxis dataKey="prediction_date" tick={{ fill: "#7b5a4e", fontSize: 12 }} />
                 <YAxis tick={{ fill: "#7b5a4e", fontSize: 12 }} allowDecimals={false} />
                 <Tooltip
-                  formatter={(value) => [`${Number(value)} und.`, "Proyectado"]}
+                  formatter={(value) => [`${Number(value)} unidades`, "Proyectado"]}
                   contentStyle={{ borderRadius: 8, borderColor: "#e8d9cd" }}
                 />
                 <Area
@@ -235,6 +257,29 @@ export default function ReportsPage() {
               </AreaChart>
             </ResponsiveContainer>
           </Card>
+
+          {data?.model && (
+            <Card className="order-card" title="Modelo de proyección en producción" size="small">
+              <Space wrap size={[24, 8]}>
+                <Typography.Text>
+                  <strong>{data.model.algorithm}</strong> · versión {data.model.version}
+                </Typography.Text>
+                <Typography.Text>MAE: <strong>{fmt(data.model.mae)}</strong> unidades</Typography.Text>
+                <Typography.Text>RMSE: <strong>{fmt(data.model.rmse)}</strong> unidades</Typography.Text>
+                <Typography.Text>MAPE: <strong>{fmt(data.model.mape, 1)} %</strong></Typography.Text>
+                {data.generatedAt && (
+                  <Typography.Text type="secondary">
+                    Generada el {new Date(data.generatedAt).toLocaleString("es-PE")}
+                  </Typography.Text>
+                )}
+              </Space>
+              {data.model.description && (
+                <Typography.Paragraph type="secondary" style={{ margin: "8px 0 0" }}>
+                  Datos de entrenamiento: {data.model.description}
+                </Typography.Paragraph>
+              )}
+            </Card>
+          )}
 
           <Row gutter={[16, 16]}>
             <Col xs={24} lg={12}>
@@ -254,7 +299,7 @@ export default function ReportsPage() {
                       tick={{ fill: "#5b3327", fontSize: 12 }}
                     />
                     <Tooltip
-                      formatter={(value) => [`${Number(value)} und.`, "Proyectado"]}
+                      formatter={(value) => [`${Number(value)} unidades`, "Proyectado"]}
                       contentStyle={{ borderRadius: 8, borderColor: "#e8d9cd" }}
                     />
                     <Bar dataKey="total_predicted" fill="#c98550" radius={[0, 6, 6, 0]} />

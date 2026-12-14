@@ -8,8 +8,36 @@ export type SaleStatus =
 
 export type PaymentMethod = "efectivo" | "tarjeta" | "transferencia";
 
+export type Canal = "WhatsApp" | "Web" | "Call Center" | "Tienda";
+export type Temporada = "Regular" | "Navidad" | "Día de la Madre" | "Fiestas Patrias";
+export type Riesgo = "Alto" | "Medio" | "Bajo";
+export type Resultado = "ganado" | "perdido";
 
-export interface Sale {
+export const CANALES: Canal[] = ["WhatsApp", "Web", "Call Center", "Tienda"];
+export const TEMPORADAS: Temporada[] = ["Regular", "Navidad", "Día de la Madre", "Fiestas Patrias"];
+export const MOTIVOS = [
+  "Precio alto",
+  "Sin stock",
+  "Demora en respuesta",
+  "Eligió competencia",
+  "Cambio de decisión",
+];
+
+/** Campos que agrega el Agente Inteligente a cada pedido. */
+export interface AgentFields {
+  canal: Canal;
+  temporada: Temporada;
+  resultado: Resultado | null;
+  motivo_perdido: string | null;
+  motivo_estimado: string | null;
+  closed_at: string | null;
+  prob_conversion: number | null;
+  riesgo: Riesgo | null;
+  survey: { score: number; comment: string | null } | null;
+}
+
+
+export interface Sale extends AgentFields {
   id: number;
   total: number;
   sale_date: string;
@@ -37,7 +65,7 @@ export interface PaginatedSales {
   };
 }
 
-export interface SaleDetail {
+export interface SaleDetail extends AgentFields {
   id: number;
   total: number;
   sale_date: string;
@@ -80,6 +108,8 @@ export interface CreateSalePayload {
   address_delivery: string;
   payment_method: PaymentMethod;
   status?: SaleStatus;
+  canal?: Canal;
+  temporada?: Temporada;
   items: CreateSaleItemPayload[];
 }
 
@@ -116,4 +146,10 @@ export interface PaginatedImports {
     limit: number;
     totalPages: number;
   };
+}
+
+export interface MotivoSugerido {
+  motivo_probable: string;
+  alternativas: { motivo: string; probabilidad: number }[];
+  modelo_version?: string | number;
 }

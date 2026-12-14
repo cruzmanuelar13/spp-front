@@ -3,6 +3,7 @@ export interface Role {
   name: string;
   description: string | null;
   created_at: string;
+  permission: number[]
 }
 
 export interface PaginatedRoles {

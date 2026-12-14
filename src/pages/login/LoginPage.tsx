@@ -38,7 +38,7 @@ export default function LoginPage() {
       
       api.error({
         message: "Error al iniciar sesión",
-        description: "Email o contraseña incorrectos",
+        description: "Correo o contraseña incorrectos",
         placement: "topRight",
       });
     } finally {
@@ -49,10 +49,10 @@ export default function LoginPage() {
   return (
     <main className="login-page">
       {contextHolder}
-      <section className="login-card" aria-label="Inicio de sesión del personal">
+      <section className="login-card" aria-label="Acceso del personal">
         <div className="login-card__header">
           <p className="eyebrow">Acceso interno</p>
-          <h2>Ingresar al sistema</h2>
+          <h2>Inicia sesión en el sistema</h2>
         </div>
 
         <form
@@ -64,7 +64,7 @@ export default function LoginPage() {
             <div className="field-input">
               <input 
                 value={email}
-                type="email" name="email" placeholder="user@gmail.com" autoComplete="email"
+                type="email" name="email" placeholder="usuario@gmail.com" autoComplete="email"
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
@@ -95,14 +95,14 @@ export default function LoginPage() {
               </>
               : <>
                 <ShieldCheck size={18} />
-                  Entrar al sistema
+                  Ingresar al sistema
                 </>
             }
           </button>
         </form>
 
         <div className="login-footer">
-          <span>Ambiente seguro para el personal autorizado</span>
+          <span>Entorno seguro para personal autorizado</span>
         </div>
       </section>
     </main>
